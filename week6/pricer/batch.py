@@ -1,5 +1,6 @@
 import os
-from groq import Groq
+# from groq import Groq
+from openai import OpenAI
 from dotenv import load_dotenv
 from pathlib import Path
 import json
@@ -7,9 +8,11 @@ import pickle
 from tqdm.notebook import tqdm
 
 load_dotenv(override=True)
-groq = Groq(api_key=os.environ.get("GROQ_API_KEY"))
+# groq = Groq(api_key=os.environ.get("GROQ_API_KEY"))
+openai = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
 
-MODEL = "openai/gpt-oss-20b"
+# MODEL = "openai/gpt-oss-20b"
+MODEL = "gpt-5-nano"
 BATCHES_FOLDER = "batches"
 OUTPUT_FOLDER = "output"
 state = Path("batches.pkl")
@@ -69,19 +72,26 @@ class Batch:
     def send_file(self):
         batch_file = self.batches / self.filename
         with batch_file.open("rb") as f:
-            response = groq.files.create(file=f, purpose="batch")
+            # response = groq.files.create(file=f, purpose="batch")
+            response = openai.files.create(file=f, purpose="batch")
         self.file_id = response.id
 
     def submit_batch(self):
-        response = groq.batches.create(
-            completion_window="24h",
-            endpoint="/v1/chat/completions",
+        # response = groq.batches.create(
+        #     completion_window="24h",
+        #     endpoint="/v1/chat/completions",
+        #     input_file_id=self.file_id,
+        # )
+        response = openai.batches.create(
             input_file_id=self.file_id,
+            endpoint="/v1/chat/completions",
+            completion_window="24h",
         )
         self.batch_id = response.id
 
     def is_ready(self):
-        response = groq.batches.retrieve(self.batch_id)
+        # response = groq.batches.retrieve(self.batch_id)
+        response = openai.batches.retrieve(self.batch_id)
         status = response.status
         if status == "completed":
             self.output_file_id = response.output_file_id
@@ -89,7 +99,8 @@ class Batch:
 
     def fetch_output(self):
         output_file = str(self.output / self.filename)
-        response = groq.files.content(self.output_file_id)
+        # response = groq.files.content(self.output_file_id)
+        response = openai.files.content(self.output_file_id)
         response.write_to_file(output_file)
 
     def apply_output(self):

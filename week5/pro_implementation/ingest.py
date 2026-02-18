@@ -6,6 +6,7 @@ from chromadb import PersistentClient
 from tqdm import tqdm
 from litellm import completion
 from multiprocessing import Pool
+# this is to add decorator, and could handle rate limiting error nicely
 from tenacity import retry, wait_exponential
 
 

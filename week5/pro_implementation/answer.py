@@ -9,8 +9,8 @@ from tenacity import retry, wait_exponential
 
 load_dotenv(override=True)
 
-# MODEL = "openai/gpt-4.1-nano"
-MODEL = "groq/openai/gpt-oss-120b"
+MODEL = "openai/gpt-4.1-nano"
+# MODEL = "groq/openai/gpt-oss-120b"
 DB_NAME = str(Path(__file__).parent.parent / "preprocessed_db")
 KNOWLEDGE_BASE_PATH = Path(__file__).parent.parent / "knowledge-base"
 SUMMARIES_PATH = Path(__file__).parent.parent / "summaries"
@@ -126,6 +126,10 @@ def fetch_context_unranked(question):
 
 
 def fetch_context(original_question):
+    # rewriting question make sometimes deminish the quality of output. 
+    # so we get unranked chunks from both the original and the rewritten questions 
+    # after that, we merge the chunks to eliminate duplicates
+    # and the rerank all chunks by the original questions
     rewritten_question = rewrite_query(original_question)
     chunks1 = fetch_context_unranked(original_question)
     chunks2 = fetch_context_unranked(rewritten_question)
